@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Temple - Hanuman Chalisa 3D</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Noto+Serif+Devanagari:wght@400;700&family=Raleway:wght@300;500&display=swap" rel="stylesheet">
+
+    <!-- Styles -->
+    <style>
+        :root {
+            --primary-gold: #FFD700;
+            --primary-saffron: #FF9933;
+            --deep-red: #800000;
+            --maroon-dark: #2c0a0a;
+            --text-light: #fdf5e6;
+            --glass-bg: rgba(20, 5, 5, 0.75);
+            --glass-border: rgba(255, 215, 0, 0.3);
+            --transition: all 0.5s ease;
+        }
+
+        [data-theme="day"] {
+            --bg-gradient: radial-gradient(circle at center, #fdf5e6 0%, #d4af37 100%);
+            --glass-bg: rgba(255, 255, 255, 0.6);
+            --text-color: #2c0a0a;
+            --glow-color: rgba(255, 165, 0, 0.6);
+        }
+
+        [data-theme="night"] {
+            --bg-gradient: radial-gradient(circle at center, #2c0a0a 0%, #000000 100%);
+            --glass-bg: rgba(20, 5, 5, 0.8);
+            --text-color: #fdf5e6;
+            --glow-color: rgba(255, 215, 0, 0.8);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Raleway', sans-serif;
+            overflow-x: hidden;
+            color: var(--text-color);
+            background: #000; /* Fallback */
+            transition: color 1s ease;
+        }
+
+        /* 3D Canvas Layer */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            outline: none;
+        }
+
+        /* UI Overlay */
+        #ui-layer {
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Header */
+        header {
+            width: 100%;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+            position: fixed;
+            top: 0;
+            z-index: 100;
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 1.8rem;
+            color: var(--primary-gold);
+            text-shadow: 0 0 10px var(--glow-color);
+        }
+
+        .controls-top button {
+            background: transparent;
+            border: 1px solid var(--primary-gold);
+            color: var(--primary-gold);
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: 'Cinzel', serif;
+            transition: var(--transition);
+            margin-left: 10px;
+        }
+
+        .controls-top button:hover {
+            background: var(--primary-gold);
+            color: var(--maroon-dark);
+            box-shadow: 0 0 15px var(--glow-color);
+        }
+
+        /* Hero Section (Transparent for 3D view) */
+        .hero {
+            height: 100vh;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            pointer-events: none; /* Let clicks pass to 3D canvas */
+        }
+
+        .hero h2 {
+            font-family: 'Noto Serif Devanagari', serif;
+            font-size: 3rem;
+            margin-top: 20px;
+            color: var(--primary-gold);
+            text-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            animation: breathe 4s infinite ease-in-out;
+            pointer-events: auto;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            margin-top: 10px;
+            opacity: 0.8;
+            pointer-events: auto;
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 40px;
+            animation: bounce 2s infinite;
+            opacity: 0.7;
+        }
+
+        /* Action Bar (Jaap, Offerings) */
+        .action-bar {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            background: var(--glass-bg);
+            padding: 15px 25px;
+            border-radius: 50px;
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            z-index: 90;
+            transition: var(--transition);
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-color);
+            font-size: 0.8rem;
+            transition: transform 0.2s;
+        }
+
+        .action-btn i {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            color: var(--primary-gold);
+        }
+
+        .action-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .jaap-count {
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: var(--primary-saffron);
+        }
+
+        /* Chalisa Content Section */
+        .content-section {
+            width: 100%;
+            max-width: 800px;
+            padding: 50px 20px;
+            background: var(--glass-bg);
+            border-radius: 20px 20px 0 0;
+            margin-top: -50px;
+            border-top: 2px solid var(--glass-border);
+            backdrop-filter: blur(15px);
+            min-height: 100vh;
+            position: relative;
+            z-index: 20;
+        }
+
+        .lang-toggles {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            gap: 10px;
+        }
+
+        .lang-btn {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.3);
+            color: var(--text-color);
+            padding: 5px 15px;
+            border-radius: 15px;
+            cursor: pointer;
+        }
+
+        .lang-btn.active {
+            background: var(--primary-gold);
+            color: var(--deep-red);
+            border-color: var(--primary-gold);
+        }
+
+        .verse {
+            margin-bottom: 30px;
+            padding: 20px;
+            border-left: 3px solid var(--primary-gold);
+            background: rgba(255,255,255,0.05);
+            border-radius: 0 10px 10px 0;
+            transition: var(--transition);
+            cursor: default;
+        }
+
+        .verse:hover {
+            background: rgba(255, 215, 0, 0.1);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .hindi-text {
+            font-family: 'Noto Serif Devanagari', serif;
+            font-size: 1.5rem;
+            line-height: 1.6;
+            margin-bottom: 10px;
+            color: var(--primary-gold);
+        }
+
+        .eng-text {
+            font-size: 0.95rem;
+            opacity: 0.8;
+            font-style: italic;
+        }
+
+        /* Animations */
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 1; text-shadow: 0 0 10px var(--glow-color); }
+            50% { transform: scale(1.02); opacity: 0.9; text-shadow: 0 0 25px var(--glow-color); }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+
+        .bell-shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0) rotate(-5deg); }
+            20%, 80% { transform: translate3d(2px, 0, 0) rotate(5deg); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0) rotate(-5deg); }
+            40%, 60% { transform: translate3d(4px, 0, 0) rotate(5deg); }
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 768px) {
+            h1 { font-size: 1.2rem; }
+            .hero h2 { font-size: 2rem; }
+            .action-bar { width: 90%; bottom: 20px; padding: 10px; }
+            .action-btn span { display: none; } /* Hide text on small screens */
+            .content-section { margin-top: -20px; }
+        }
+    </style>
+</head>
+<body data-theme="night">
+
+    <!-- 3D Background -->
+    <div id="canvas-container"></div>
+
+    <!-- UI Overlay -->
+    <div id="ui-layer">
+        
+        <header>
+            <h1>🙏 Jai Bajrang Bali</h1>
+            <div class="controls-top">
+                <button id="audio-toggle">🔊 Aarti Sound</button>
+                <button id="theme-toggle">☀️ Day Mode</button>
+            </div>
+        </header>
+
+        <section class="hero">
+            <div id="bell-icon" style="font-size: 3rem; margin-bottom: 20px; cursor: pointer;">🔔</div>
+            <h2>श्री हनुमान चालीसा</h2>
+            <p>Scroll to read • Rotate the Idol • Feel the Peace</p>
+            <div class="scroll-indicator">▼</div>
+        </section>
+
+        <!-- Main Content -->
+        <main class="content-section">
+            <div class="lang-toggles">
+                <button class="lang-btn active" onclick="setLanguage('hindi')">Hindi</button>
+                <button class="lang-btn" onclick="setLanguage('hinglish')">Hinglish</button>
+                <button class="lang-btn" onclick="setLanguage('english')">English</button>
+            </div>
+
+            <div id="chalisa-container">
+                <!-- Content will be injected via JS -->
+            </div>
+            
+            <div style="height: 100px;"></div> <!-- Spacer -->
+        </main>
+
+        <!-- Bottom Action Bar -->
+        <div class="action-bar">
+            <button class="action-btn" onclick="incrementJaap()">
+                <i>📿</i>
+                <span class="jaap-count" id="jaap-display">0</span>
+                <span>Jaap</span>
+            </button>
+            <button class="action-btn" onclick="offerPushp()">
+                <i>🌺</i>
+                <span>Pushp</span>
+            </button>
+            <button class="action-btn" onclick="offerDiya()">
+                <i>🪔</i>
+                <span>Diya</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- OrbitControls -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <script>
+        // --- DATA: Hanuman Chalisa ---
+        const chalisaData = [
+            {
+                hindi: "दोहा : श्रीगुरु चरन सरोज रज, निज मनु मुकुर सुधार।<br>बरनऊं रघुबर बिमल जसु, जो दायकु फल चार॥",
+                hinglish: "Doha: Shri Guru Charan Saroj Raj, Nij Man Mukur Sudhar.<br>Varnau Raghubar Bimal Jasu, Jo Dayaku Phal Chaar.",
+                english: "Doha: With the dust of the Guru's lotus feet, I clean the mirror of my mind.<br>I narrate the pure glory of Shri Ram, which bestows four fruits."
+            },
+            {
+                hindi: "चौपाई : जय हनुमान ज्ञान गुन सागर।<br>जय कपीस तिहुं लोक उजागर॥",
+                hinglish: "Chaupai: Jai Hanuman Gyan Guna Sagar.<br>Jai Kapis Tihun Lok Ujagar.",
+                english: "Victory to Lord Hanuman, the ocean of wisdom and virtue.<br>Victory to the Lord of the Monkeys, who is illuminating the three worlds."
+            },
+            {
+                hindi: "राम दूत अतुलित बल धामा।<br>अंजनि-पुत्र पवनसुत नामा॥",
+                hinglish: "Ram Doot Atulit Bal Dhaamaa.<br>Anjani-Putra Pavan Sut Naamaa.",
+                english: "You are the messenger of Lord Rama, the abode of incomparable strength.<br>You are known as the son of Anjani and the Son of the Wind."
+            },
+            {
+                hindi: "महाबीर बिक्रम बजरंगी।<br>कुमति निवार सुमति के संगी॥",
+                hinglish: "Mahaabeer Bikram Bajarangee.<br>Kumati Nivaar Sumati Ke Sangi.",
+                english: "You are a great hero, extremely valiant, with a body like lightning.<br>You are the dispeller of evil thoughts and companion of good wisdom."
+            },
+            {
+                hindi: "कंचन बरन बिराज सुबेसा।<br>कानन कुण्डल कुञ्चित केसा॥",
+                hinglish: "Kanchan Baran Biraaj Subesa.<br>Kaanan Kundal Kunchit Kesa.",
+                english: "Golden colored, beautifully dressed, wearing heavy earrings.<br>With curly hair and a beautiful form."
+            },
+            {
+                hindi: "हाथ बज्र औ ध्वजा बिराजै।<br>काँधे मूँज जनेऊ साजै॥",
+                hinglish: "Haath Bajra Aur Dhwaja Biraajai.<br>Kandhe Moonj Janeu Saajai.",
+                english: "You hold the thunderbolt (Vajra) and the flag in your hands.<br>A sacred thread (Janeu) adorns your shoulder."
+            },
+            {
+                hindi: "शंकर सुवन केसरी नंदन।<br>तेज प्रताप महा जग वन्दन॥",
+                hinglish: "Shankar Suvan Kesri Nandan.<br>Tej Pratap Maha Jag Vandan.",
+                english: "You are the incarnation of Lord Shiva and the son of Kesari.<br>The entire universe worships your immense glory."
+            },
+            {
+                hindi: "विद्यावान गुणी अति चातुर।<br>राम काज करिबे को आतुर॥",
+                hinglish: "Vidyavaan Guni Ati Chatur.<br>Ram Kaaj Karibe Ko Aatur.",
+                english: "You are wise, virtuous, and extremely clever.<br>You are always eager to do Lord Rama's work."
+            },
+            {
+                hindi: "प्रभु चरित्र सुनिबे को रसिया।<br>राम लखन सीता मन बसिया॥",
+                hinglish: "Prabhu Charitra Sunibe Ko Rasiya.<br>Ram Lakhan Sita Man Basiya.",
+                english: "You delight in listening to the glories of the Lord.<br>Rama, Lakshmana, and Sita reside in your heart."
+            },
+            {
+                hindi: "सूक्ष्म रूप धरि सियहिं दिखावा।<br>विकट रूप धरि लंक जरावा॥",
+                hinglish: "Sookshma Roop Dharisi Sihi Dikhava.<br>Vikat Roop Dhar Lank Jarava.",
+                english: "Assuming a tiny form, you appeared before Sita.<br>Assuming a terrible form, you burned Lanka."
+            },
+            {
+                hindi: "भीम रूप धरि असुर संहारे।<br>रामचन्द्र के काज संवारे॥",
+                hinglish: "Bheem Roop Dhar Asur Sanhare.<br>Ramchandra Ke Kaaj Sanvare.",
+                english: "Assuming a gigantic form, you destroyed the demons.<br>You accomplished the tasks of Lord Rama."
+            },
+            {
+                hindi: "लाय सजीवन लखन जियाये।<br>श्री रघुबीर हरषि उर लाये॥",
+                hinglish: "Laay Sajeevan Lakhan Jiyaye.<br>Shri Raghubir Harash Ur Laaye.",
+                english: "You brought the Sanjivani herb to revive Lakshmana.<br>Lord Rama embraced you with joy."
+            },
+            {
+                hindi: "रघुपति किन्हीं बहुत बड़ाई।<br>तुम मम प्रिय भरतहि सम भाई॥",
+                hinglish: "Raghupati Kinhi Bahut Badai.<br>Tum Mam Priya Bharatahi Sam Bhai.",
+                english: "Lord Rama praised you greatly and said,<br>'You are as dear to me as Bharata.'"
+            },
+            {
+                hindi: "सहस बदन तुम्हरो जस गावें।<br>अस कहि श्रीपति कंठ लगावें॥",
+                hinglish: "Sahas Badan Tumro Jas Gaaven.<br>As Kahai Shripati Kanth Laaven.",
+                english: "Saying this, Lord Rama embraced you.<br>Thousands of tongues sing your glory."
+            },
+            {
+                hindi: "सनकादिक ब्रह्मादि मुनीसा।<br>नारद सारद सहित अहीसा॥",
+                hinglish: "Sankadik Brahmadik Muneesa.<br>Narad Saarad Sahit Aheesa.",
+                english: "Sages like Sanaka, Brahma, and the great Munis,<br>Narada, Sharada, and others sing your praise."
+            },
+            {
+                hindi: "जम कुबेर दिगपाल जहां ते।<br>कवि कोविद कहि सके कहां ते॥",
+                hinglish: "Jam Kuber Digpal Jahan Te.<br>Kavi Kovid Kahin Sakhe Kahan Te.",
+                english: "Yama, Kubera, and the Guardians of the directions,<br>Even the poets and scholars cannot describe your glory."
+            },
+            {
+                hindi: "तुम उपकार सुग्रीवहिं कीन्हा।<br>राम मिलाय राज पद दीन्हा॥",
+                hinglish: "Tum Upkar Sugreevahin Keenha.<br>Ram Milay Raj Pad Deenha.",
+                english: "You helped Sugriva by giving him the friendship of Rama.<br>And making him the king of Kishkindha."
+            },
+            {
+                hindi: "तुम्हरो मंत्र विभीषन माना।<br>लंकेश्वर भए सब जग जाना॥",
+                hinglish: "Tumharo Mantra Vibheeshan Maana.<br>Lankeshwar Bhaye Sab Jag Jaana.",
+                english: "Vibhishana heeded your advice and became the King of Lanka,<br>Which is known throughout the world."
+            },
+            {
+                hindi: "जुग सहस्र योजन पर भानू।<br>लील्यो ताहि मधुर फल जानू॥",
+                hinglish: "Jug Sahastra Yojan Par Bhanu.<br>Leelyo Taahi Madhur Phal Jaanu.",
+                english: "The sun, thousands of miles away, you swallowed it,<br>Thinking it to be a sweet fruit."
+            },
+            {
+                hindi: "प्रभु मुद्रिका मेलि मुख माहीं।<br>जलधि लांघि गये अचरज नाहीं॥",
+                hinglish: "Prabhu Mudrika Meli Mukh Maahi.<br>Jaldhi Langhi Gaye Acharaj Naahi.",
+                english: "Holding the Lord's ring in your mouth, you crossed the ocean.<br>There is no wonder in such a feat for you."
+            },
+            {
+                hindi: "दुर्गम काज जगत के जेते।<br>सुगम अनुग्रह तुम्हरे तेते॥",
+                hinglish: "Durgam Kaaj Jagat Ke Jete.<br>Sugam Anugrah Tumhre Tete.",
+                english: "All the difficult tasks of the world become easy,<br>With your kind grace."
+            },
+            {
+                hindi: "राम दुआरे तुम रखवारे।<br>होत न आज्ञा बिनु पैसारे॥",
+                hinglish: "Ram Duaare Tum Rakhvare.<br>Hot Na Agya Bin Paisare.",
+                english: "You are the gatekeeper at Lord Rama's door.<br>No one can enter without your permission."
+            },
+            {
+                hindi: "सब सुख लहै तुम्हारी सरना।<br>तुम रच्छक काहू को डर ना॥",
+                hinglish: "Sab Sukh Lahai Tumhari Sarna.<br>Tum Rachhak Kaahu Ko Dara Naa.",
+                english: "All who seek refuge in you find all happiness.<br>You are the protector; there is no fear for them."
+            },
+            {
+                hindi: "आपन तेज सम्हारो आपै।<br>तीनों लोक हांक तें कांपै॥",
+                hinglish: "Apan Tej Samharo Aapai.<br>Teenon Loka Haank Teen Kaampai.",
+                english: "Only you can control your own power.<br>The three worlds tremble at your roar."
+            },
+            {
+                hindi: "भूत पिसाच निकट नहिं आवै।<br>महावीर जब नाम सुनावै॥",
+                hinglish: "Bhoot Pisaach Nikat Nahi Aavai.<br>Mahaveer Jab Naam Sunavai.",
+                english: "Ghosts and spirits do not come near,<br>When the great hero's name is chanted."
+            },
+            {
+                hindi: "नासै रोग हरै सब पीरा।<br>जपत निरंतर हनुमत बीरा॥",
+                hinglish: "Nasai Rog Harai Sab Peera.<br>Japat Nirantra Hanumate Beera.",
+                english: "All diseases vanish, all pain is gone,<br>By continuously chanting the name of Hanuman."
+            },
+            {
+                hindi: "संकट से हनुमान छुड़ावै।<br>मन क्रम बचन ध्यान जो लावै॥",
+                hinglish: "Sankat Se Hanuman Chudavai.<br>Man Kram Vachan Dhyan Jo Lavae.",
+                english: "Hanuman frees from the crisis,<br>Whoever meditates on him with thought, deed, and word."
+            },
+            {
+                hindi: "सब पर राम तपस्वी राजा।<br>तिन के काज सकल तुम साजा॥",
+                hinglish: "Sab Par Ram Tapasvee Raja.<br>Tin Ke Kaaj Sakal Tum Saaja.",
+                english: "Rama is the ascetic king, over all.<br>You fulfill all his tasks."
+            },
+            {
+                hindi: "और देवता चित्त न धरई।<br>हनुमत सेई सर्व सुख करई॥",
+                hinglish: "Aur Devata Chitta Na Dharai.<br>Hanumant Sei Sarv Sukh Karai.",
+                english: "One who does not fix their mind on other deities,<br>And serves only Hanuman, attains all happiness."
+            },
+            {
+                hindi: "संकट ते हनुमान छुड़ावै।<br>मन क्रम बचन ध्यान जो लावै॥",
+                hinglish: "Sankat Te Hanuman Chudavai.<br>Man Kram Vachan Dhyan Jo Lavae.",
+                english: "Hanuman rescues from troubles,<br>Whoever brings him into their thoughts, words, and deeds."
+            },
+            {
+                hindi: "जय जय जय हनुमान गोसाईं।<br>कृपा करहु गुरुदेव की नाईं॥",
+                hinglish: "Jai Jai Jai Hanuman Gosai.<br>Kripa Karahu Gurudev Ki Naai.",
+                english: "Victory, victory, victory to Lord Hanuman.<br>Grant your grace like a great teacher."
+            },
+            {
+                hindi: "जो सत बार पाठ कर कोई।<br>छूटहिं बंदि महा सुख होई॥",
+                hinglish: "Jo Sat Baar Paath Kar Koi.<br>Chootahi Bandi Maha Sukh Hoi.",
+                english: "One who recites this a hundred times,<br>Is freed from bondage and attains great bliss."
+            },
+            {
+                hindi: "जो यह पढ़ै हनुमान चालीसा।<br>होय सिद्ध साखी गौरीसा॥",
+                hinglish: "Jo Yah Padhai Hanuman Chalisa.<br>Hoy Siddh Saakhi Gaurisa.",
+                english: "Whoever reads this Hanuman Chalisa,<br>Becomes successful, accomplished, and a witness to Lord Shiva."
+            },
+            {
+                hindi: "तुलसीदास सदा हरि चेरा।<br>कीजै नाथ हृदय मह डेरा॥",
+                hinglish: "Tulsidas Sada Hari Chera.<br>Kijai Nath Hriday Mah Dera.",
+                english: "Tulsidas is always the servant of the Lord.<br>O Lord, reside in my heart forever."
+            },
+            {
+                hindi: "दोहा : पवनतनय संकट हरन, मंगल मूरत रूप।<br>राम लखन सीता सहित, हृदय बसहु सुर भूप॥",
+                hinglish: "Doha: Pavan Tanay Sankat Haran, Mangal Moort Roop.<br>Ram Lakhan Sita Sahit, Hriday Basahu Sur Bhoop.",
+                english: "Doha: Son of the Wind, remover of troubles, embodiment of auspiciousness.<br>Along with Rama, Lakshmana, and Sita, reside in my heart, O King of Gods."
+            }
+        ];
+
+        // --- THREE.JS SCENE SETUP ---
+        const initThreeJS = () => {
+            const container = document.getElementById('canvas-container');
+            
+            // Scene, Camera, Renderer
+            const scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x000000, 0.02);
+
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 5;
+            camera.position.y = 1;
+
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            // Orbit Controls
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.enableZoom = true;
+            controls.minDistance = 3;
+            controls.maxDistance = 8;
+            controls.maxPolarAngle = Math.PI / 1.5; // Don't go below ground
+
+            // --- OBJECTS ---
+
+            // 1. Abstract Idol (The Divine Presence)
+            const idolGroup = new THREE.Group();
+
+            // The Gada (Mace) - Golden Cylinder with a wider head
+            const handleMat = new THREE.MeshStandardMaterial({ 
+                color: 0xffaa00, 
+                roughness: 0.3, 
+                metalness: 0.8,
+                emissive: 0x553300,
+                emissiveIntensity: 0.2
+            });
+            
+            const handleGeo = new THREE.CylinderGeometry(0.1, 0.15, 2.5, 32);
+            const handle = new THREE.Mesh(handleGeo, handleMat);
+            handle.position.y = 0.5;
+
+            const headGeo = new THREE.CylinderGeometry(0.5, 0.3, 0.6, 32);
+            const head = new THREE.Mesh(headGeo, handleMat);
+            head.position.y = 1.8;
+            
+            // Add ridges to head
+            const ridgeGeo = new THREE.TorusGeometry(0.4, 0.05, 16, 32);
+            const ridge1 = new THREE.Mesh(ridgeGeo, handleMat);
+            ridge1.rotation.x = Math.PI / 2;
+            ridge1.position.y = 2.0;
+            const ridge2 = ridge1.clone();
+            ridge2.position.y = 1.6;
+
+            idolGroup.add(handle, head, ridge1, ridge2);
+
+            // Aura / Glow behind
+            const auraGeo = new THREE.PlaneGeometry(6, 6);
+            const auraMat = new THREE.MeshBasicMaterial({
+                color: 0xffd700,
+                transparent: true,
+                opacity: 0.15,
+                side: THREE.DoubleSide
+            });
+            const aura = new THREE.Mesh(auraGeo, auraMat);
+            aura.position.z = -1;
+            idolGroup.add(aura);
+
+            // Abstract Base (Lotus Petals concept)
+            const baseGeo = new THREE.ConeGeometry(0.5, 0.5, 4);
+            const baseMat = new THREE.MeshStandardMaterial({ color: 0x800000, roughness: 0.6 });
+            
+            for(let i=0; i<6; i++) {
+                const petal = new THREE.Mesh(baseGeo, baseMat);
+                petal.rotation.x = Math.PI;
+                const angle = (i / 6) * Math.PI * 2;
+                petal.position.set(Math.cos(angle)*0.8, -1, Math.sin(angle)*0.8);
+                idolGroup.add(petal);
+            }
+
+            scene.add(idolGroup);
+
+            // 2. Particles (Incense / Fireflies)
+            const particleCount = 200;
+            const particlesGeo = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const velocities = [];
+
+            for(let i=0; i<particleCount; i++) {
+                positions[i*3] = (Math.random() - 0.5) * 10; // x
+                positions[i*3+1] = Math.random() * 5;         // y
+                positions[i*3+2] = (Math.random() - 0.5) * 10; // z
+                
+                velocities.push({
+                    y: Math.random() * 0.01 + 0.005,
+                    x: (Math.random() - 0.5) * 0.01,
+                    z: (Math.random() - 0.5) * 0.01
+                });
+            }
+
+            particlesGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const particleMat = new THREE.PointsMaterial({
+                color: 0xffd700,
+                size: 0.05,
+                transparent: true,
+                opacity: 0.6
+            });
+            const particleSystem = new THREE.Points(particlesGeo, particleMat);
+            scene.add(particleSystem);
+
+            // 3. Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+            scene.add(ambientLight);
+
+            // Main Temple Light (Simulating Diya in front of idol)
+            const pointLight = new THREE.PointLight(0xffaa00, 1, 10);
+            pointLight.position.set(2, -1, 2);
+            scene.add(pointLight);
+
+            // Halo light
+            const haloLight = new THREE.PointLight(0xffd700, 0.5, 10);
+            haloLight.position.set(0, 1, -1);
+            scene.add(haloLight);
+
+            // --- ANIMATION LOOP ---
+            const clock = new THREE.Clock();
+
+            const animate = () => {
+                requestAnimationFrame(animate);
+                const time = clock.getElapsedTime();
+
+                // Gentle rotation of Idol
+                idolGroup.rotation.y = Math.sin(time * 0.2) * 0.1;
+                
+                // Floating effect
+                idolGroup.position.y = Math.sin(time * 0.5) * 0.1;
+
+                // Particle movement (Smoke incense effect)
+                const positions = particleSystem.geometry.attributes.position.array;
+                for(let i=0; i<particleCount; i++) {
+                    positions[i*3+1] += velocities[i].y; // Up
+                    positions[i*3] += velocities[i].x + Math.sin(time + i) * 0.002; // Sway
+                    positions[i*3+2] += velocities[i].z + Math.cos(time + i) * 0.002;
+
+                    // Reset if too high
+                    if(positions[i*3+1] > 5) {
+                        positions[i*3+1] = -1;
+                        positions[i*3] = (Math.random() - 0.5) * 4;
+                    }
+                }
+                particleSystem.geometry.attributes.position.needsUpdate = true;
+                particleSystem.rotation.y = time * 0.05;
+
+                controls.update();
+                renderer.render(scene, camera);
+            };
+
+            animate();
+
+            // Handle Resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            return { scene, pointLight };
+        };
+
+        const threeObjects = initThreeJS();
+
+        // --- UI LOGIC & FEATURES ---
+
+        // 1. Language Toggle
+        let currentLang = 'hindi';
+        const chalisaContainer = document.getElementById('chalisa-container');
+        const langBtns = document.querySelectorAll('.lang-btn');
+
+        function renderChalisa() {
+            chalisaContainer.innerHTML = '';
+            chalisaData.forEach((verse, index) => {
+                const div = document.createElement('div');
+                div.className = 'verse';
+                div.innerHTML = `
+                    <div class="${currentLang}-text">
+                        ${currentLang === 'english' ? (index+1) + '. ' : ''}${verse[currentLang]}
+                    </div>
+                `;
+                chalisaContainer.appendChild(div);
+                
+                // GSAP Animation for Scroll
+                gsap.from(div, {
+                    scrollTrigger: {
+                        trigger: div,
+                        start: "top 85%",
+                        toggleActions: "play none none reverse"
+                    },
+                    y: 30,
+                    opacity: 0,
+                    duration: 1
+                });
+            });
+        }
+
+        window.setLanguage = (lang) => {
+            currentLang = lang;
+            langBtns.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            renderChalisa();
+            ScrollTrigger.refresh();
+        };
+
+        // Initial Render
+        renderChalisa();
+
+        // 2. Theme Toggle (Day/Night)
+        const themeBtn = document.getElementById('theme-toggle');
+        let isNight = true;
+
+        themeBtn.addEventListener('click', () => {
+            isNight = !isNight;
+            document.body.setAttribute('data-theme', isNight ? 'night' : 'day');
+            themeBtn.innerText = isNight ? '☀️ Day Mode' : '🌙 Night Mode';
+            
+            // Update 3D Scene Fog
+            const fogColor = isNight ? 0x2c0a0a : 0xd4af37;
+            threeObjects.scene.fog.color.setHex(fogColor);
+            threeObjects.scene.background = new THREE.Color(fogColor);
+        });
+
+        // 3. Jaap Counter
+        let count = 0;
+        const display = document.getElementById('jaap-display');
+        window.incrementJaap = () => {
+            count++;
+            display.innerText = count;
+            
+            // Visual pulse
+            gsap.fromTo(display, {scale: 1.5, color: '#fff'}, {scale: 1, color: '#FF9933', duration: 0.5});
+            
+            // Play soft click/tick using Web Audio API (synthetic)
+            playSyntheticSound('tick');
+        };
+
+        // 4. Bell Animation
+        const bellIcon = document.getElementById('bell-icon');
+        bellIcon.addEventListener('click', () => {
+            bellIcon.classList.remove('bell-shake');
+            void bellIcon.offsetWidth; // trigger reflow
+            bellIcon.classList.add('bell-shake');
+            playSyntheticSound('bell');
+        });
+
+        // 5. Offer Diya (Add 3D Light)
+        window.offerDiya = () => {
+            const light = new THREE.PointLight(0xff6600, 2, 5);
+            light.position.set(0, -0.5, 1.5);
+            threeObjects.scene.add(light);
+            
+            // Add visual flame sphere
+            const flameGeo = new THREE.SphereGeometry(0.1, 16, 16);
+            const flameMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
+            const flame = new THREE.Mesh(flameGeo, flameMat);
+            flame.position.copy(light.position);
+            threeObjects.scene.add(flame);
+
+            // Animate flame flicker
+            gsap.to(flame.scale, {
+                x: 1.2, y: 1.4, duration: 0.1, repeat: -1, yoyo: true
+            });
+            
+            // Fade out after 10 seconds
+            gsap.to(light, {intensity: 0, duration: 2, delay: 10, onComplete: () => {
+                threeObjects.scene.remove(light);
+                threeObjects.scene.remove(flame);
+            }});
+            
+            alert("🪔 Diya Offered! May light shine upon you.");
+        };
+
+        // 6. Offer Pushp (Particle Rain)
+        window.offerPushp = () => {
+            const geometry = new THREE.PlaneGeometry(0.2, 0.2);
+            const material = new THREE.MeshBasicMaterial({ color: 0xff5555, side: THREE.DoubleSide });
+            
+            for(let i=0; i<30; i++) {
+                const petal = new THREE.Mesh(geometry, material);
+                petal.position.set(
+                    (Math.random() - 0.5) * 4,
+                    4 + Math.random(),
+                    (Math.random() - 0.5) * 4
+                );
+                petal.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, 0);
+                threeObjects.scene.add(petal);
+
+                gsap.to(petal.position, {
+                    y: -1,
+                    duration: 2 + Math.random() * 2,
+                    ease: "power1.out"
+                });
+                gsap.to(petal.rotation, {
+                    y: petal.rotation.y + Math.PI * 4,
+                    duration: 2 + Math.random() * 2
+                });
+
+                setTimeout(() => {
+                    threeObjects.scene.remove(petal);
+                }, 4000);
+            }
+        };
+
+        // --- AUDIO SYNTHESIS (Web Audio API) ---
+        // Generates sounds without external files
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSyntheticSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            if (type === 'bell') {
+                // Bell sound: Sine wave, high pitch, long decay
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(500, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1000, audioCtx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.5);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 1.5);
+            } else if (type === 'tick') {
+                // Click sound: Triangle wave, very short
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'aarti') {
+                // Drone sound
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(110, audioCtx.currentTime); // A2
+                gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + 2);
+                osc.start();
+                return { osc, gainNode }; // Return to control stopping
+            }
+        }
+
+        // Aarti Toggle Logic
+        let aartiOscillators = [];
+        let isPlaying = false;
+        const audioBtn = document.getElementById('audio-toggle');
+
+        audioBtn.addEventListener('click', () => {
+            if (!isPlaying) {
+                // Start Drone (Om sound)
+                // Fundamental
+                const o1 = playSyntheticSound('aarti');
+                // Harmonic
+                const o2 = playSyntheticSound('aarti');
+                o2.osc.frequency.value = 110 * 1.5; // Perfect fifth
+                o2.gainNode.gain.value = 0.05;
+                
+                aartiOscillators = [o1, o2];
+                audioBtn.innerText = "🔇 Stop Sound";
+                audioBtn.style.background = "var(--primary-gold)";
+                audioBtn.style.color = "var(--maroon-dark)";
+                isPlaying = true;
+            } else {
+                // Stop Sound
+                aartiOscillators.forEach(o => {
+                    o.gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1);
+                    o.osc.stop(audioCtx.currentTime + 1);
+                });
+                aartiOscillators = [];
+                audioBtn.innerText = "🔊 Aarti Sound";
+                audioBtn.style.background = "transparent";
+                audioBtn.style.color = "var(--primary-gold)";
+                isPlaying = false;
+            }
+        });
+
+    </script>
+</body>
+</html>
